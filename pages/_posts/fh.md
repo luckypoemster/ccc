@@ -5,6 +5,7 @@ description: >-
   这是一篇文章
 date: 2026-12-20 21:12:00
 updated: 2026-12-20 21:12:00
+keywords: misc,life
 featured: true
 comments: false
 ---
