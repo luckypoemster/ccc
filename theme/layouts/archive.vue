@@ -1,14 +1,12 @@
 <script>
 import SiteFooter from '../components/Footer.vue'
 import SiteHeader from '../components/Header.vue'
-// import Pagination from '../components/Pagination.vue'
 import { date, head } from '../utils'
 
 export default {
   components: {
     SiteHeader,
     SiteFooter,
-    // Pagination,
   },
   props: ['page'],
   head() {
@@ -51,6 +49,29 @@ export default {
                 </saber-link>
               </li>
             </ul>
+            <nav
+              v-if="page.pagination && page.pagination.total > 1"
+              class="archive-pagination"
+              aria-label="Blog pages"
+            >
+              <saber-link
+                v-if="page.pagination.hasNext"
+                :to="page.pagination.nextLink"
+                rel="prev"
+              >
+                Newer posts
+              </saber-link>
+              <span class="archive-page-count">
+                Page {{ page.pagination.current }} of {{ page.pagination.total }}
+              </span>
+              <saber-link
+                v-if="page.pagination.hasPrev"
+                :to="page.pagination.prevLink"
+                rel="next"
+              >
+                Older posts
+              </saber-link>
+            </nav>
           </section>
         </div>
       </div>
@@ -72,6 +93,19 @@ ul li {
 }
 .post-title {
   margin-left: var(--gap-s);
+}
+.archive-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-m);
+  margin-top: var(--gap-l);
+}
+.archive-pagination a {
+  text-decoration: underline;
+}
+.archive-page-count {
+  color: var(--color-text-secondary);
 }
 /* <= 480px */
 @media screen and (max-width: 480px) {
