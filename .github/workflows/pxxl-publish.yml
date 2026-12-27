@@ -1,0 +1,48 @@
+# Builds the blog as a static site on every push to main and puts the result on
+# the pxxl-static branch. Pxxl watches that branch and publishes it.
+name: Publish to Pxxl
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pxxl-publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: yarn install --frozen-lockfile
+      - run: yarn build
+      - name: Push the built site to pxxl-static
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd public
+          test -f index.html
+          # Pxxl cannot publish file names containing "+".
+          find . -depth -name '*+*' -exec rm -rf {} \;
+          # /feed is a rewrite on Vercel; give it a real page here.
+          mkdir -p feed
+          printf '<meta http-equiv="refresh" content="0;url=/feed/atom.xml">\n' > feed/index.html
+          # Keep Vercel from trying to deploy this generated branch.
+          printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
+          # Tell Pxxl this branch is ready-made HTML, nothing to build.
+          printf '[build]\nlanguage = "html"\noutputDirectory = "."\n' > pxxl.toml
+          git init -q -b pxxl-static
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "Build of ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pxxl-static
