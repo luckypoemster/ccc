@@ -1,0 +1,56 @@
+# Builds the blog on every push to main and publishes it to GitHub Pages at
+# https://luckypoemster.github.io/ccc/
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: yarn install --frozen-lockfile
+      - run: yarn build
+        env:
+          PAGES_BASE: /ccc
+      - name: Fix links for the /ccc sub-path
+        run: |
+          cd public
+          test -f index.html
+          # The custom domain file belongs to the original author.
+          rm -f CNAME
+          # Links written as /blog/... inside posts and pages.
+          find . -type f \( -name '*.html' -o -name '*.js' -o -name '*.xml' \) -exec perl -pi -e \
+            's{(\bhref(?:=|"?:)\\?")/((?:blog|feed|about|guestbook|links|legal|sitemap\.xsl)\b)}{$1/ccc/$2}g' {} +
+          # Old dated post addresses (/blog/2018/05/name) have no redirect on Pages.
+          find . -type f \( -name '*.html' -o -name '*.js' -o -name '*.xml' \) -exec perl -pi -e \
+            's{/ccc/blog/\d{4}/\d{2}/}{/ccc/blog/}g; s{/ccc/blog/atom\.xml}{/ccc/feed/atom.xml}g; s{/ccc/ccc/}{/ccc/}g' {} +
+          # The feed and sitemap drop the sub-path from their addresses.
+          perl -pi -e 's{https://luckypoemster\.github\.io/(?!ccc\b)}{https://luckypoemster.github.io/ccc/}g' feed/atom.xml sitemap.xml
+          # "Subscribe" points at /feed, so give it a page.
+          mkdir -p feed
+          printf '<meta http-equiv="refresh" content="0;url=/ccc/feed/atom.xml">\n' > feed/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4
