@@ -1,12 +1,17 @@
+// GitHub Pages serves the site under a sub-path. The Pages workflow sets
+// PAGES_BASE=/ccc; other hosts leave it unset and build at the root.
+const pagesBase = process.env.PAGES_BASE || ''
+
 module.exports = {
   build: {
     lazy: true,
     extractCSS: true,
+    publicUrl: `${pagesBase}/`,
   },
   theme: './theme',
   siteConfig: {
     lang: 'zh-cn',
-    url: 'https://chawyehsu.com',
+    url: pagesBase ? `https://luckypoemster.github.io${pagesBase}` : 'https://chawyehsu.com',
     title: 'Chawye Hsu',
     description: 'Personal Website of Chawye Hsu',
     keywords: 'blog,blogger,个人博客,中文独立博客',
@@ -48,7 +53,7 @@ module.exports = {
         },
         {
           name: '订阅 - Subscribe',
-          path: '/feed',
+          path: `${pagesBase}/feed`,
         },
       ],
     },
